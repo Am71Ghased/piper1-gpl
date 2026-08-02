@@ -94,6 +94,13 @@ setup(
         "alignment": [
             "onnx>=1,<2",
         ],
+        "lca": [
+            "torch>=2,<3",
+            "transformers>=4.40,<6",
+            "optimum[onnxruntime]>=1.20,<3",
+            "pandas>=2,<3",
+            "pyarrow>=15,<24",
+        ],
         "zh": [
             "g2pW>=0.1.1,<1",
             "sentence-stream>=1.2.1,<2",
@@ -106,6 +113,7 @@ setup(
         "piper",
         "piper.tashkeel",
         "piper.hebrew",
+        "piper.enhance_phonemizer",
         "piper.train",
         "piper.train.vits",
         "piper.train.vits.monotonic_align",
