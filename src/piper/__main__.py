@@ -73,6 +73,22 @@ def main() -> None:
     )
     #
     parser.add_argument("--cuda", action="store_true", help="Use GPU")
+    parser.add_argument(
+        "--persian-lca-model",
+        type=Path,
+        help="Enable Persian LCA using a local Ezafe model directory",
+    )
+    parser.add_argument(
+        "--persian-lca-homographs",
+        type=Path,
+        help="Optional local HomoRich parquet dataset for homograph correction",
+    )
+    parser.add_argument(
+        "--persian-lca-confidence",
+        type=float,
+        default=0.7,
+        help="Minimum Ezafe confidence (default: 0.7)",
+    )
     #
     parser.add_argument(
         "--sentence-silence",
@@ -146,7 +162,14 @@ def main() -> None:
 
     # Load voice
     _LOGGER.debug("Loading voice: '%s'", model_path)
-    voice = PiperVoice.load(model_path, use_cuda=args.cuda)
+    voice = PiperVoice.load(
+        model_path,
+        use_cuda=args.cuda,
+        use_persian_lca=(args.persian_lca_model is not None),
+        persian_lca_model_path=args.persian_lca_model,
+        persian_lca_homograph_path=args.persian_lca_homographs,
+        persian_lca_confidence=args.persian_lca_confidence,
+    )
     syn_config = SynthesisConfig(
         speaker_id=args.speaker,
         length_scale=args.length_scale,

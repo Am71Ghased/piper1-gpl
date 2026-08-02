@@ -114,6 +114,14 @@ class PiperVoice:
     download_dir: Path = Path.cwd()
     """Path to download resources."""
 
+    # Optional LCA phonemizer for Persian text only.
+    use_persian_lca: bool = False
+    persian_lca_model_path: Optional[Path] = None
+    persian_lca_homograph_path: Optional[Path] = None
+    persian_lca_confidence: float = 0.7
+    persian_lca_use_cuda: bool = False
+    _persian_lca_phonemizer: Any = None
+
     # For Arabic text only
     use_tashkeel: bool = True
     tashkeel_diacritizier: Optional[TashkeelDiacritizer] = None
@@ -127,6 +135,10 @@ class PiperVoice:
         espeak_data_dir: Union[str, Path] = ESPEAK_DATA_DIR,
         download_dir: Optional[Union[str, Path]] = None,
         include_alignments: bool = False,
+        use_persian_lca: bool = False,
+        persian_lca_model_path: Optional[Union[str, Path]] = None,
+        persian_lca_homograph_path: Optional[Union[str, Path]] = None,
+        persian_lca_confidence: float = 0.7,
     ) -> "PiperVoice":
         """
         Load an ONNX model and config.
@@ -139,6 +151,10 @@ class PiperVoice:
         :param include_alignments: If True, patch the model in memory (requires the
             onnx package) so phoneme/audio alignments are available even if the model
             file has not been patched with piper.patch_voice_with_alignment.
+        :param use_persian_lca: Enable context-aware Persian phonemization.
+        :param persian_lca_model_path: Local Ezafe model directory.
+        :param persian_lca_homograph_path: Optional local HomoRich parquet file.
+        :param persian_lca_confidence: Minimum Ezafe prediction confidence.
         :return: Voice object.
         """
         if config_path is None:
@@ -197,6 +213,17 @@ class PiperVoice:
             ),
             espeak_data_dir=Path(espeak_data_dir),
             download_dir=Path(download_dir),
+            use_persian_lca=use_persian_lca,
+            persian_lca_model_path=(
+                Path(persian_lca_model_path) if persian_lca_model_path else None
+            ),
+            persian_lca_homograph_path=(
+                Path(persian_lca_homograph_path)
+                if persian_lca_homograph_path
+                else None
+            ),
+            persian_lca_confidence=persian_lca_confidence,
+            persian_lca_use_cuda=use_cuda,
         )
 
     def phonemize(self, text: str) -> list[list[str]]:
@@ -290,6 +317,33 @@ class PiperVoice:
         if phonemes and (not phonemes[-1]):
             # Remove empty phonemes
             phonemes.pop()
+
+        if (
+            self.use_persian_lca
+            and self.config.espeak_voice.lower().startswith("fa")
+            and "[[" not in text
+        ):
+            if self.persian_lca_model_path is None:
+                _LOGGER.warning(
+                    "Persian LCA is enabled without a model path; using eSpeak"
+                )
+                return phonemes
+            try:
+                if self._persian_lca_phonemizer is None:
+                    from .enhance_phonemizer import PersianLcaPhonemizer
+
+                    self._persian_lca_phonemizer = PersianLcaPhonemizer(
+                        model_path=self.persian_lca_model_path,
+                        homograph_data_path=self.persian_lca_homograph_path,
+                        confidence_threshold=self.persian_lca_confidence,
+                        use_cuda=self.persian_lca_use_cuda,
+                        espeak_data_dir=self.espeak_data_dir,
+                    )
+                return self._persian_lca_phonemizer.phonemize(text)
+            except Exception:
+                _LOGGER.exception(
+                    "Persian LCA phonemization failed; falling back to eSpeak"
+                )
 
         return phonemes
 

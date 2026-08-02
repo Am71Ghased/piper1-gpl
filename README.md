@@ -16,6 +16,7 @@ pip install piper-tts
 * 🐍 [Python API][api-python]
 * 🔧 [C/C++ API][libpiper]
 * 🏋️ [Training new voices][training]
+* 🇮🇷 [Optional Persian LCA phonemizer](docs/PERSIAN_LCA.md)
 * 🛠️ [Building manually][building]
 
 ---
